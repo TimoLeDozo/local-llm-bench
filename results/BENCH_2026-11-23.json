@@ -1,0 +1,106 @@
+{
+  "rows": [
+    {
+      "model": "qwen2.5-coder:3b",
+      "size_gb": 1.9,
+      "categories": {
+        "classify": {
+          "passed": 4,
+          "total": 4
+        },
+        "extract": {
+          "passed": 2,
+          "total": 3
+        },
+        "code": {
+          "passed": 3,
+          "total": 4
+        }
+      },
+      "errors": 0,
+      "gpu_share": 1.0,
+      "fits_gpu": true,
+      "tok_s": 56.5,
+      "latency_s": 0.42,
+      "score": 80.6
+    },
+    {
+      "model": "qwen2.5-coder:1.5b",
+      "size_gb": 1.0,
+      "categories": {
+        "classify": {
+          "passed": 2,
+          "total": 4
+        },
+        "extract": {
+          "passed": 2,
+          "total": 3
+        },
+        "code": {
+          "passed": 3,
+          "total": 4
+        }
+      },
+      "errors": 0,
+      "gpu_share": 1.0,
+      "fits_gpu": true,
+      "tok_s": 89.3,
+      "latency_s": 0.34,
+      "score": 63.9
+    },
+    {
+      "model": "qwen2.5-coder:7b",
+      "size_gb": 4.7,
+      "categories": {
+        "classify": {
+          "passed": 3,
+          "total": 4
+        },
+        "extract": {
+          "passed": 2,
+          "total": 3
+        },
+        "code": {
+          "passed": 3,
+          "total": 4
+        }
+      },
+      "errors": 0,
+      "gpu_share": 0.82,
+      "fits_gpu": false,
+      "tok_s": 10.2,
+      "latency_s": 3.7,
+      "score": 0.0
+    },
+    {
+      "model": "gemma3:4b",
+      "size_gb": 3.3,
+      "categories": {
+        "classify": {
+          "passed": 4,
+          "total": 4
+        },
+        "extract": {
+          "passed": 3,
+          "total": 3
+        },
+        "code": {
+          "passed": 2,
+          "total": 4
+        }
+      },
+      "errors": 0,
+      "gpu_share": 1.0,
+      "fits_gpu": true,
+      "tok_s": 55.2,
+      "latency_s": 0.65,
+      "score": 83.3
+    }
+  ],
+  "picks": {
+    "classify": "qwen2.5-coder:3b",
+    "code": "cloud",
+    "extract": "gemma3:4b"
+  },
+  "report": "results\\BENCH_2026-11-23.md"
+}

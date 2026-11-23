@@ -1,0 +1,71 @@
+{
+  "about": "Fictitious tasks for a small online bike-parts shop. No real customer data.",
+  "tasks": [
+    {
+      "id": "classify-double-charge",
+      "category": "classify",
+      "prompt": "Classify the customer message into exactly one label among BILLING, BUG, FEATURE, OTHER. Answer with JSON only: {\"label\": \"...\"}\n\nMessage: My card was charged twice for order 4417, please refund one of the payments.",
+      "check": {"type": "json_field", "field": "label", "expected": "BILLING"}
+    },
+    {
+      "id": "classify-blank-checkout",
+      "category": "classify",
+      "prompt": "Classify the customer message into exactly one label among BILLING, BUG, FEATURE, OTHER. Answer with JSON only: {\"label\": \"...\"}\n\nMessage: The checkout page goes blank right after I click Pay, every time, on Firefox.",
+      "check": {"type": "json_field", "field": "label", "expected": "BUG"}
+    },
+    {
+      "id": "classify-dark-mode",
+      "category": "classify",
+      "prompt": "Classify the customer message into exactly one label among BILLING, BUG, FEATURE, OTHER. Answer with JSON only: {\"label\": \"...\"}\n\nMessage: Could you add a dark mode to the order tracking page? It would be easier to read at night.",
+      "check": {"type": "json_field", "field": "label", "expected": "FEATURE"}
+    },
+    {
+      "id": "classify-opening-hours",
+      "category": "classify",
+      "prompt": "Classify the customer message into exactly one label among BILLING, BUG, FEATURE, OTHER. Answer with JSON only: {\"label\": \"...\"}\n\nMessage: Is your pick-up counter open on Sunday mornings?",
+      "check": {"type": "json_field", "field": "label", "expected": "OTHER"}
+    },
+    {
+      "id": "extract-total",
+      "category": "extract",
+      "prompt": "Read the invoice and answer with JSON only: {\"total\": <total due as a plain number, no currency, no thousands separator>}\n\nInvoice INV-2031 from Velo Parts Ltd, issued 2026-03-14. Subtotal 1,050.00 EUR, VAT 210.00 EUR, total due 1,260.00 EUR.",
+      "check": {"type": "json_field", "field": "total", "expected": 1260}
+    },
+    {
+      "id": "extract-due-date",
+      "category": "extract",
+      "prompt": "Read the invoice and answer with JSON only: {\"due_date\": \"YYYY-MM-DD\"}\n\nInvoice INV-2031, issued 2026-03-14. Payment is due 30 days after the issue date.",
+      "check": {"type": "json_field", "field": "due_date", "expected": "2026-04-13"}
+    },
+    {
+      "id": "extract-customer",
+      "category": "extract",
+      "prompt": "Read the shipping label and answer with JSON only: {\"customer\": \"<full name of the recipient>\"}\n\nFrom: Velo Parts Ltd, Unit 4, Harbour Road. Ship to: Clara Mendes, 12 Lilac Street, Springfield. Parcel 2 of 2.",
+      "check": {"type": "json_field", "field": "customer", "expected": "Clara Mendes"}
+    },
+    {
+      "id": "code-squeeze-spaces",
+      "category": "code",
+      "prompt": "Write a Python function `f(s: str) -> str` that strips leading and trailing spaces and collapses runs of inner spaces into one. Return ONLY the code, no explanation.",
+      "check": {"type": "python_test", "test": "assert f('  a   b  c ') == 'a b c' and f('') == ''"}
+    },
+    {
+      "id": "code-sum-even",
+      "category": "code",
+      "prompt": "Write a Python function `f(xs: list[int]) -> int` that returns the sum of the even elements. Return ONLY the code.",
+      "check": {"type": "python_test", "test": "assert f([1, 2, 3, 4]) == 6 and f([]) == 0 and f([-2]) == -2"}
+    },
+    {
+      "id": "code-sort-keys",
+      "category": "code",
+      "prompt": "Write a Python function `f(d: dict) -> list[str]` that returns the keys sorted by value descending, then by key ascending. Return ONLY the code.",
+      "check": {"type": "python_test", "test": "assert f({'a': 1, 'b': 3, 'c': 3}) == ['b', 'c', 'a']"}
+    },
+    {
+      "id": "code-parse-duration",
+      "category": "code",
+      "prompt": "Write a Python function `f(s: str) -> int` that converts a duration such as '1h30m15s', '45s' or '2h' into a number of seconds. Return ONLY the code.",
+      "check": {"type": "python_test", "test": "assert f('1h30m15s') == 5415 and f('45s') == 45 and f('2h') == 7200"}
+    }
+  ]
+}
