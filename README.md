@@ -1,61 +1,35 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/banniere-sombre.svg"><img src="assets/banniere-clair.svg" alt="local LLM bench. Finds the local model that passes each of your tasks." width="100%"></picture>
+
 # local-llm-bench
 
-Pick a local model for each task by measuring it, not by its reputation. Use the cloud only when no local model passes.
+For teams choosing an Ollama model, this bench measures which local model passes each task on the available GPU.
 
-One Python file, standard library only, talks to [Ollama](https://ollama.com) over its HTTP API.
+On a laptop GPU with 6 GB of VRAM, the 7B model reached 82% GPU share and 10.2 tokens/s. The 3B model stayed on the GPU and reached 56.5 tokens/s. Both passed the same number of code tasks. [Inspect the measured run](results/BENCH_2026-11-23.md).
 
-## The problem
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/speed-sombre.svg"><img src="assets/speed-clair.svg" alt="Tokens per second: Qwen 1.5B 89, Qwen 3B 57, Gemma 4B 55, Qwen 7B 10." width="100%"></picture>
 
-"Use the 7B, it is better than the 3B" is how most local model choices get made. On a small GPU that advice can be wrong twice: the bigger model may not be more accurate on *your* tasks, and it may not even fit in VRAM. When it does not fit, Ollama quietly runs part of it on the CPU and it gets several times slower. The file size does not tell you that. The running server does.
+## Results on the laptop GPU
 
-## The method
+| Model | GPU share | Tokens/s | Classify | Code | Extract |
+|---|---:|---:|---:|---:|---:|
+| `gemma3:4b` | 100% | 55.2 | 4/4 | 2/4 | 3/3 |
+| `qwen2.5-coder:3b` | 100% | 56.5 | 4/4 | 3/4 | 2/3 |
+| `qwen2.5-coder:1.5b` | 100% | 89.3 | 2/4 | 3/4 | 2/3 |
+| `qwen2.5-coder:7b` | 82% | 10.2 | 3/4 | 3/4 | 2/3 |
 
-1. Write your tasks once in a JSON file. Each task has a category, a prompt and a check the machine can verify:
-   - `json_field`: the answer must contain JSON whose field equals the expected value (classification, extraction).
-   - `python_test`: the answer is Python code, which is run with an `assert` in a separate interpreter.
-2. Run every installed model on the same tasks, at temperature 0.1.
-3. For each model, record:
-   - pass rate per category,
-   - median latency and tokens/s, taken from Ollama's own counters (`total_duration`, `eval_count`, `eval_duration`),
-   - **GPU share**: how much of the loaded model sits in VRAM, read from `/api/ps` (`size_vram / size`). A model below 99 % scores 0, because it spills to the CPU.
-4. For each category, pick the best model that passes the bar (default 80 %). Ties go to the faster model. If no local model passes, the pick is `cloud`: the bench tells you where a paid API is actually needed, and where it is not.
+Gemma and Qwen 3B tied on classification accuracy. Qwen answered faster. Gemma won extraction. No local model cleared the 80% bar for code.
 
-With `--incumbent <model>`, the run exits with code 1 when another model scores higher, so a scheduled run can flag a challenger.
+## Try it
 
-## Results
+With Python and pytest installed, replay the routing test offline. It checks that the faster eligible model wins a tie and that the bench selects cloud when no eligible model reaches the threshold.
 
-Real run, 2026-11-23, laptop GPU with 6 GB VRAM (RTX 3060 Laptop), Windows 11, Ollama 0.34.4, on the example tasks in [`tasks/example.json`](tasks/example.json). Raw files: [`results/BENCH_2026-11-23.md`](results/BENCH_2026-11-23.md) and [`.json`](results/BENCH_2026-11-23.json).
-
-| Model | GB | GPU share | tok/s | Median latency (s) | classify | code | extract | Score |
-|---|---|---|---|---|---|---|---|---|
-| `gemma3:4b` | 3.3 | 100% | 55.2 | 0.65 | 4/4 | 2/4 | 3/3 | **83.3** |
-| `qwen2.5-coder:3b` | 1.9 | 100% | 56.5 | 0.42 | 4/4 | 3/4 | 2/3 | **80.6** |
-| `qwen2.5-coder:1.5b` | 1.0 | 100% | 89.3 | 0.34 | 2/4 | 3/4 | 2/3 | **63.9** |
-| `qwen2.5-coder:7b` | 4.7 | 82% | 10.2 | 3.7 | 3/4 | 3/4 | 2/3 | **0.0** (spills to CPU, disqualified) |
-
-| Category | Pick |
-|---|---|
-| classify | `qwen2.5-coder:3b` |
-| extract | `gemma3:4b` |
-| code | cloud (best local: 3/4, under the 80 % bar) |
-
-What this says:
-
-- The 7B file (4.7 GB) looks like it fits a 6 GB card. It does not: 18 % of it ran on the CPU, at 10 tokens/s against 55 for the 3B and 9 times the latency. It was also not more accurate than the 3B on any category.
-- No single model wins everything. The 3B classifies best and fastest, gemma3:4b is the only one that got all three extractions right.
-- On code, every model failed at least one of the four tasks, so the honest answer for this machine is "send code tasks to a cloud model, or relax the bar".
-
-## Install and run
-
-```bash
-git clone https://github.com/TimoLeDozo/local-llm-bench && cd local-llm-bench
-ollama pull qwen2.5-coder:3b
-python bench.py --machine "my laptop"
+```sh
+git clone https://github.com/TimoLeDozo/local-llm-bench
+cd local-llm-bench
+python -m pytest -q tests/test_bench.py::test_choose_local_first_cloud_on_measured_failure
 ```
 
-Python 3.10 or later. Options: `--host` (or `$LLM_BENCH_HOST`, default `http://localhost:11434`), `--models`, `--tasks`, `--min-pass`, `--incumbent`, `--vram-gb`, `--out`, `--json`. Run `python bench.py -h`.
-
-Tests run offline, with Ollama simulated: `pip install -r requirements-dev.txt && python -m pytest`.
+To measure your own hardware, start Ollama with a trusted model installed and run `python bench.py --machine "my laptop"`. Replace the [example tasks](tasks/example.json) with checks drawn from your workload.
 
 ## Limits
 
@@ -66,18 +40,18 @@ Tests run offline, with Ollama simulated: `pip install -r requirements-dev.txt &
 - GPU share needs `/api/ps`. If it is missing, `--vram-gb` gives a rough fallback on file size, otherwise the fit is reported as unknown and not penalised.
 - The bench checks answers, it does not judge style or reasoning.
 
-## En francais
+## Reading the result
 
-**Le probleme.** On choisit souvent un modele local sur sa reputation : « le 7B est meilleur que le 3B ». Sur une petite carte graphique, c'est parfois faux deux fois. Le gros modele n'est pas forcement plus juste sur nos taches, et il peut deborder de la memoire video. Ollama en execute alors une partie sur le processeur, sans le dire, et tout ralentit.
+The bench checks answers by category and takes timing counters from Ollama. A model that spills onto the CPU loses its score. Among qualifying candidates, speed breaks ties. A cloud pick means no local model passed the threshold. [Inspect the tasks](tasks/example.json).
 
-**La methode.** Les memes taches, ecrites une fois dans un fichier JSON et verifiables par la machine (un champ JSON attendu, ou un test Python execute), sont posees a chaque modele installe. Le banc releve la justesse par categorie, la latence et le debit donnes par Ollama, et la part du modele reellement chargee sur le GPU. Pour chaque categorie, il retient le meilleur modele local qui passe le seuil. Si aucun ne passe, il repond « cloud ». Le local d'abord, le cloud seulement sur un echec mesure.
+## En français
 
-**Les resultats** (23/11/2026, GPU portable 6 Go). Le 7B semblait tenir dans la carte mais 18 % tournaient sur le processeur, a 10 jetons par seconde contre 55 pour le 3B, sans etre plus juste. Le 3B classe le mieux, gemma3:4b extrait le mieux, et aucun modele local ne reussit les quatre taches de code : pour ce poste, le code part dans le cloud.
-
-**Installation.** Les trois lignes de la section « Install and run » ci-dessus.
-
-**Limites.** Onze taches d'exemple forment un essai rapide, pas une etude. Une seule tache deplace une categorie de 25 a 33 points. Le code produit par le modele s'execute dans un processus Python isole, ce qui n'est pas un bac a sable. Pour un modele inconnu, lancer le banc dans un conteneur.
+Le banc rejoue les mêmes tâches pour chaque modèle et mesure la part chargée sur le GPU. Le modèle qui classe le mieux peut perdre en extraction. Les exemples servent à vérifier le banc avant de le lancer sur ses propres tâches.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+[MIT](LICENSE).
+
+---
+
+By [Timothé Cagin](https://github.com/TimoLeDozo) · [ICARUS](https://icarus-ia.fr)
